@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}My Tasks{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>My Tasks</h3>
+    <a href="{% url 'tasks:create' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> New Task</a>
+</div>
+
+<form method="get" class="card p-3 mb-4">
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search tasks...">
+        </div>
+        <div class="col-md-2">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="priority" class="form-select">
+                <option value="">All Priority</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if priority == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for c in categories %}
+                <option value="{{ c.id }}" {% if category_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+        </div>
+    </div>
+</form>
+
+{% if tasks %}
+<div class="row">
+    {% for task in tasks %}
+    <div class="col-md-6 mb-3">
+        <div class="card p-3 priority-{{ task.priority }}">
+            <div class="d-flex justify-content-between">
+                <h5 class="{% if task.is_completed %}task-completed{% endif %}">{{ task.title }}</h5>
+                {% if task.is_overdue %}<span class="badge bg-danger">Overdue</span>{% endif %}
+            </div>
+            <p class="text-muted small mb-1">{{ task.description|truncatewords:15 }}</p>
+            <div class="mb-2">
+                <span class="badge bg-secondary">{{ task.get_status_display }}</span>
+                <span class="badge bg-info text-dark">{{ task.get_priority_display }}</span>
+                {% if task.category %}<span class="badge" style="background-color: {{ task.category.color }};">{{ task.category.name }}</span>{% endif %}
+                {% if task.due_date %}<span class="badge bg-light text-dark">Due: {{ task.due_date|date:"M d, Y H:i" }}</span>{% endif %}
+            </div>
+            <div class="d-flex gap-2">
+                <form method="post" action="{% url 'tasks:toggle' task.pk %}">
+                    {% csrf_token %}
+                    <button class="btn btn-sm btn-outline-success">
+                        {% if task.is_completed %}Mark Incomplete{% else %}Mark Complete{% endif %}
+                    </button>
+                </form>
+                <a href="{% url 'tasks:detail' task.pk %}" class="btn btn-sm btn-outline-primary">View</a>
+                <a href="{% url 'tasks:update' task.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                <a href="{% url 'tasks:delete' task.pk %}" class="btn btn-sm btn-outline-danger">Delete</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">No tasks found. <a href="{% url 'tasks:create' %}">Create your first task</a>.</div>
+{% endif %}
+{% endblock %}
